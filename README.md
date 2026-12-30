@@ -6,12 +6,6 @@ Turn a topic into an editable presentation outline, speaker notes and exportable
 
 **Full Executive Portfolio: [productbyronee.me](https://productbyronee.me)**
 
-## Preview
-
-![Desktop preview](docs/preview-desktop.png)
-
-![Phone preview](docs/preview-phone.png)
-
 ## Overview
 
 Free local-first presentation builder with editable slides, speaker notes, Markdown export and print/PDF. It is an original free local-first web app inspired by a general feature category, not a clone and not affiliated with any site mentioned in the source catalogue. No payment, no server account and no password. Optional profile is stored only in the browser.
