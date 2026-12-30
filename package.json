@@ -1,0 +1,11 @@
+{
+  "name": "slideforge-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Free local-first presentation builder with editable slides, speaker notes, Markdown export and print/PDF.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
