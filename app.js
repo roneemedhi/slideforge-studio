@@ -51,6 +51,79 @@ function toMarkdown(slides){
 
 let slides = [];
 
+/* 3D stack preview: a decorative fan mirroring the accessible grid.
+   The stage is aria-hidden; selection is announced via #stackStatus and
+   every slide remains readable/editable in the grid below. */
+let selected = 0;
+let stackMinis = [], previewBtns = [], slideCards = [];
+
+/* Flat fallback for reduced motion (also handled in CSS), data-saver and
+   low-power devices: no 3D transform, front slide shown flat. */
+(function flatFallback(){
+  let flat = false;
+  try {
+    flat = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || (navigator.connection && navigator.connection.saveData)
+      || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)
+      || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+  } catch (e) {}
+  if (flat) $('stackStage').classList.add('flat-stack');
+})();
+
+function renderStack(){
+  const fan = $('stackFan');
+  fan.replaceChildren();
+  stackMinis = slides.map(s => {
+    const mini = document.createElement('div');
+    mini.className = 'stack-mini';
+    const small = document.createElement('small');
+    small.textContent = 'Slide ' + s.n;
+    const h3 = document.createElement('h3');
+    h3.textContent = s.title;
+    const body = document.createElement('p');
+    body.textContent = s.body;
+    mini.append(small, h3, body);
+    fan.appendChild(mini);
+    return { mini, h3, body };
+  });
+  applySelection();
+}
+
+function applySelection(){
+  if (!slides.length) return;
+  selected = Math.min(Math.max(selected, 0), slides.length - 1);
+  stackMinis.forEach(({ mini }, i) => {
+    const d = i - selected;
+    const capped = Math.max(-4, Math.min(4, d));
+    mini.style.setProperty('--d', String(capped));
+    mini.style.setProperty('--ad', String(Math.min(Math.abs(d), 6)));
+    mini.style.zIndex = String(30 - Math.abs(d));
+    mini.classList.toggle('is-front', i === selected);
+  });
+  slideCards.forEach((card, i) => {
+    card.classList.toggle('is-selected', i === selected);
+    if (i === selected) card.setAttribute('aria-current', 'true');
+    else card.removeAttribute('aria-current');
+  });
+  previewBtns.forEach((btn, i) => {
+    const front = i === selected;
+    btn.setAttribute('aria-pressed', String(front));
+    btn.textContent = front ? 'At the front of the stack' : 'Preview slide ' + (i + 1);
+  });
+  $('stackStatus').textContent =
+    'Slide ' + (selected + 1) + ' of ' + slides.length + ' at the front: ' + slides[selected].title;
+}
+
+function selectSlide(i){
+  if (!slides.length) return;
+  selected = ((i % slides.length) + slides.length) % slides.length;
+  applySelection();
+}
+
+$('stackPrev').onclick = () => selectSlide(selected - 1);
+$('stackNext').onclick = () => selectSlide(selected + 1);
+
+
 function saveDeck(){
   try {
     localStorage.setItem('slideforge', JSON.stringify({
@@ -64,6 +137,7 @@ function saveDeck(){
 function renderDeck(){
   const deck = $('deck');
   deck.replaceChildren();
+  previewBtns = []; slideCards = [];
   slides.forEach((s, i) => {
     const card = document.createElement('article');
     card.className = 'card slide';
@@ -82,7 +156,11 @@ function renderDeck(){
       el.setAttribute('aria-multiline', 'true');
       el.setAttribute('aria-label', label);
       el.dataset.i = i; el.dataset.k = key;
-      el.addEventListener('input', () => { slides[i][key] = el.textContent; saveDeck(); });
+      el.addEventListener('input', () => {
+        slides[i][key] = el.textContent; saveDeck();
+        if (stackMinis[i]) stackMinis[i][key === 'title' ? 'h3' : 'body'].textContent = el.textContent;
+      });
+      el.addEventListener('blur', () => { if (i === selected) applySelection(); });
       card.appendChild(el);
     }
     const details = document.createElement('details');
@@ -99,9 +177,23 @@ function renderDeck(){
     notes.addEventListener('input', () => { slides[i].notes = notes.textContent; saveDeck(); });
     details.append(summary, notes);
     card.appendChild(details);
+    const preview = document.createElement('button');
+    preview.type = 'button';
+    preview.className = 'preview-btn';
+    preview.setAttribute('aria-pressed', 'false');
+    preview.setAttribute('aria-label', 'Lift slide ' + s.n + ' to the front of the stack preview');
+    preview.textContent = 'Preview slide ' + s.n;
+    preview.addEventListener('click', () => selectSlide(i));
+    card.appendChild(preview);
+    previewBtns.push(preview);
+    slideCards.push(card);
+    /* Selecting or focusing anything in the card lifts it to the front. */
+    card.addEventListener('focusin', () => { if (selected !== i) selectSlide(i); });
+    card.addEventListener('click', () => { if (selected !== i) selectSlide(i); });
     deck.appendChild(card);
   });
   $('countOut').textContent = slides.length + ' slides';
+  renderStack();
 }
 
 function generate(preserveEdits){
@@ -113,6 +205,7 @@ function generate(preserveEdits){
     });
   }
   slides = fresh;
+  if (!preserveEdits) selected = 0;
   renderDeck();
   saveDeck();
 }

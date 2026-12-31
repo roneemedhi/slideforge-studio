@@ -21,6 +21,7 @@ Founders, students, executives and creators who need a clear first deck without 
 - Markdown download and print/PDF
 - Local save and optional local-only profile
 - Light and dark themes, responsive layout
+- 3D stack preview: slides fan as a physical stack, selecting or focusing a slide lifts it to the front, with a flat reduced-motion fallback and the accessible grid always fully visible
 
 ## Tech Stack
 

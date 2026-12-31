@@ -110,13 +110,62 @@ footer a{color:var(--text);display:inline-flex;align-items:center;min-height:48p
   #saveProfile{padding-inline:14px}
   #profileState{flex-basis:100%;min-height:0}
 }
+
+/* 3D deck stack preview: decorative fan above the accessible grid.
+   The grid below stays the source of truth for keyboard/screen readers. */
+.stack-card{--fan:11px}
+.stack-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between;min-width:0}
+.stack-head h2{margin:0}
+#stackStatus{margin:0;color:var(--text-muted);font-weight:700}
+.stack-hint{margin:8px 0 14px;color:var(--text-muted);max-width:70ch}
+.stack-stage{position:relative;display:grid;place-items:center;height:clamp(230px,42vw,360px);border:1px solid var(--border);border-radius:20px;background:radial-gradient(ellipse 70% 34% at 50% 88%,#0003,transparent 70%),var(--surface-raised);perspective:1100px;overflow:hidden;min-width:0}
+.stack-fan{grid-area:1/1;display:grid;place-items:center;width:100%;height:100%;transform-style:preserve-3d}
+.stack-mini{grid-area:1/1;width:min(440px,72%);aspect-ratio:16/10;padding:16px 18px;border:1px solid var(--border-strong);border-radius:16px;background:var(--slide-bg);color:var(--slide-text);box-shadow:0 14px 34px #0004;overflow:hidden;min-width:0;
+  display:flex;flex-direction:column;justify-content:center;
+  transform:translateX(calc(var(--d,0)*var(--fan))) translateY(calc(var(--ad,0)*7px)) translateZ(calc(60px - var(--ad,0)*34px)) rotateX(7deg) rotateY(calc(var(--d,0)*-6deg)) rotateZ(calc(var(--d,0)*1.6deg)) scale(calc(1 - var(--ad,0)*.045));
+  transition:transform .45s cubic-bezier(.22,.9,.28,1),opacity .45s ease,box-shadow .45s ease}
+.stack-mini.is-front{transform:translateY(-12px) translateZ(110px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.02);border:2px solid var(--accent);box-shadow:0 26px 54px #0006}
+.stack-mini::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#000;opacity:calc(var(--ad,0)*.07);pointer-events:none}
+.stack-mini{position:relative}
+.stack-mini small{color:var(--slide-muted);font-weight:700}
+.stack-mini h3{font-size:clamp(1rem,3.4vw,1.55rem);line-height:1.15;margin:.35em 0 .3em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.stack-mini p{margin:0;font-size:clamp(.8rem,2.6vw,.95rem);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.stack-controls{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.stack-controls>button{flex:1 1 160px;min-width:0}
+/* Flat fallback: reduced motion, low-power/save-data (JS adds .flat-stack),
+   or no 3D transform support. Only the front slide shows, untransformed. */
+.stack-stage.flat-stack{perspective:none}
+.stack-stage.flat-stack .stack-mini{transform:none;transition:none;opacity:0;visibility:hidden}
+.stack-stage.flat-stack .stack-mini.is-front{opacity:1;visibility:visible}
+@media (prefers-reduced-motion:reduce){
+  .stack-stage{perspective:none}
+  .stack-mini{transform:none !important;transition:none;opacity:0;visibility:hidden}
+  .stack-mini.is-front{opacity:1;visibility:visible}
+  .slide{transition:none}
+  .slide.is-selected{transform:none}
+}
+@supports not (transform-style:preserve-3d){
+  .stack-mini{transform:none;opacity:0;visibility:hidden}
+  .stack-mini.is-front{opacity:1;visibility:visible}
+}
+@media(min-width:640px){.stack-card{--fan:26px}}
+@media(min-width:1024px){.stack-card{--fan:40px}}
+@media(min-width:1400px){.stack-card{--fan:54px}}
+/* Selected slide in the accessible grid lifts to match the stack front */
+.slide{transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease}
+.slide.is-selected{border:2px solid var(--accent);box-shadow:0 24px 54px #0004;transform:translateY(-4px)}
+@media(hover:hover) and (pointer:fine){
+  .slide:hover{transform:translateY(-4px)}
+}
+.preview-btn{margin-top:12px;width:100%;background:var(--surface);color:var(--text);border:2px solid var(--border-strong)}
+.preview-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 @media print{
   :root,:root[data-theme="dark"]{color-scheme:light;--bg:#ffffff;--surface:#ffffff;--text:#2b1608;--text-muted:#6b3a1f;--border:#fed7aa;--slide-bg:#fff7ed;--slide-text:#431407;--slide-muted:#5b2c14}
   body{background:#ffffff;color:#2b1608}
-  header,.profile,.controls,footer,.skip-link{display:none !important}
+  header,.profile,.controls,footer,.skip-link,.stack-card{display:none !important}
   main{padding:0}
   #deck{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
-  .slide{break-inside:avoid;box-shadow:none;border:1px solid #fed7aa;background:#fff7ed;color:#431407;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide{transform:none;break-inside:avoid;box-shadow:none;border:1px solid #fed7aa;background:#fff7ed;color:#431407;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .slide details>summary{list-style:none}
   .slide details:not([open])>*:not(summary){display:block !important}
   .slide details::details-content{content-visibility:visible}
@@ -149,6 +198,21 @@ footer a{color:var(--text);display:inline-flex;align-items:center;min-height:48p
       <button id="generate" type="button">Generate deck</button>
       <button id="exportMd" type="button" class="secondary">Download Markdown</button>
       <button id="printDeck" type="button" class="secondary">Print / PDF</button>
+    </div>
+  </section>
+  <section class="card stack-card" aria-labelledby="stackHeading">
+    <div class="stack-head">
+      <h2 id="stackHeading">Deck preview</h2>
+      <p id="stackStatus" role="status" aria-live="polite">Your slides, fanned as a stack.</p>
+    </div>
+    <p class="stack-hint">Select a slide in the deck below, or use these buttons, to lift it to the front of the stack. Every slide stays fully readable and editable in the grid.</p>
+    <div id="stackStage" class="stack-stage" aria-hidden="true">
+      <div id="stackFan" class="stack-fan"></div>
+    </div>
+    <noscript><p>The stack preview needs JavaScript. Your deck below works as the full, accessible list of slides.</p></noscript>
+    <div class="stack-controls">
+      <button id="stackPrev" type="button" class="secondary">Previous slide</button>
+      <button id="stackNext" type="button" class="secondary">Next slide</button>
     </div>
   </section>
   <section aria-labelledby="deckHeading">
