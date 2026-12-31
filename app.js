@@ -76,6 +76,7 @@ function renderStack(){
   stackMinis = slides.map(s => {
     const mini = document.createElement('div');
     mini.className = 'stack-mini';
+    mini.setAttribute('aria-hidden', 'true');
     const small = document.createElement('small');
     small.textContent = 'Slide ' + s.n;
     const h3 = document.createElement('h3');
@@ -108,10 +109,11 @@ function applySelection(){
   previewBtns.forEach((btn, i) => {
     const front = i === selected;
     btn.setAttribute('aria-pressed', String(front));
-    btn.textContent = front ? 'At the front of the stack' : 'Preview slide ' + (i + 1);
+    btn.textContent = front ? 'Current station' : 'Visit station ' + (i + 1);
   });
   $('stackStatus').textContent =
-    'Slide ' + (selected + 1) + ' of ' + slides.length + ' at the front: ' + slides[selected].title;
+    'Station ' + (selected + 1) + ' of ' + slides.length + ': ' + slides[selected].title;
+  updateWalkthroughPanel();
 }
 
 function selectSlide(i){
@@ -123,6 +125,138 @@ function selectSlide(i){
 $('stackPrev').onclick = () => selectSlide(selected - 1);
 $('stackNext').onclick = () => selectSlide(selected + 1);
 
+
+/* 3D walkthrough exploration: orbit, zoom and WASD movement between slide
+   stations, a hotspot panel, guided tour, progress and reset. The stage
+   minis are decorative (aria-hidden); the hotspot panel and the accessible
+   grid carry the same text for keyboard and screen-reader users. All of
+   this lives in this external file, so CSP script-src 'self' is preserved. */
+const reducedMotion = (() => {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+})();
+const view = { orbitX: 0, orbitY: 0, zoom: 1 };
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function applyView(){
+  const stage = $('stackStage');
+  const flat = reducedMotion || stage.classList.contains('flat-stack');
+  stage.style.setProperty('--orbit-x', (flat ? 0 : view.orbitX) + 'deg');
+  stage.style.setProperty('--orbit-y', (flat ? 0 : view.orbitY) + 'deg');
+  stage.style.setProperty('--zoom', String(flat ? 1 : view.zoom));
+}
+function updateWalkthroughPanel(){
+  if (!slides.length) return;
+  const s = slides[selected];
+  $('hotspotTitle').textContent = 'Station ' + (selected + 1) + ': ' + s.title;
+  $('hotspotBody').textContent = s.body;
+  $('hotspotNotes').textContent = s.notes ? 'Speaker notes: ' + s.notes : '';
+  $('walkProgressText').textContent = 'Station ' + (selected + 1) + ' of ' + slides.length;
+  const bar = $('walkProgress');
+  bar.setAttribute('aria-valuemax', String(slides.length));
+  bar.setAttribute('aria-valuenow', String(selected + 1));
+  bar.setAttribute('aria-valuetext', 'Station ' + (selected + 1) + ' of ' + slides.length + ': ' + s.title);
+  $('walkProgressBar').style.width = ((selected + 1) / slides.length * 100) + '%';
+}
+let tourTimer = null;
+function stopTour(){
+  if (tourTimer) clearInterval(tourTimer);
+  tourTimer = null;
+  const btn = $('walkTour');
+  btn.setAttribute('aria-pressed', 'false');
+  btn.textContent = 'Start guided tour';
+}
+function startTour(){
+  if (reducedMotion) {
+    $('stackStatus').textContent = 'Guided tour is off with reduced motion. Use Previous and Next station to walk the deck.';
+    return;
+  }
+  if (!slides.length) return;
+  if (selected >= slides.length - 1) selectSlide(0);
+  const btn = $('walkTour');
+  btn.setAttribute('aria-pressed', 'true');
+  btn.textContent = 'Stop guided tour';
+  tourTimer = setInterval(() => {
+    if (selected >= slides.length - 1) { stopTour(); return; }
+    selectSlide(selected + 1);
+    view.orbitY = clamp(view.orbitY + 4, -38, 38);
+    applyView();
+  }, 2800);
+}
+function resetView(){
+  stopTour();
+  view.orbitX = 0; view.orbitY = 0; view.zoom = 1;
+  applyView();
+  selectSlide(0);
+}
+$('walkTour').onclick = () => { tourTimer ? stopTour() : startTour(); };
+$('walkReset').onclick = resetView;
+$('walkZoomIn').onclick = () => { view.zoom = clamp(view.zoom + 0.15, 0.65, 1.6); applyView(); };
+$('walkZoomOut').onclick = () => { view.zoom = clamp(view.zoom - 0.15, 0.65, 1.6); applyView(); };
+$('hotspotOpen').onclick = () => {
+  const card = slideCards[selected];
+  if (!card) return;
+  card.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
+  const field = card.querySelector('[contenteditable]');
+  if (field) field.focus({ preventScroll: true });
+};
+/* Pointer orbit + pinch zoom on the stage. */
+(function stagePointer(){
+  const stage = $('stackStage');
+  const pointers = new Map();
+  let lastX = 0, lastY = 0, pinchDist = 0;
+  stage.addEventListener('pointerdown', e => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastX = e.clientX; lastY = e.clientY;
+    stage.classList.add('is-dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId) || reducedMotion) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDist) view.zoom = clamp(view.zoom * dist / pinchDist, 0.65, 1.6);
+      pinchDist = dist;
+    } else {
+      view.orbitY = clamp(view.orbitY + (e.clientX - lastX) * 0.25, -38, 38);
+      view.orbitX = clamp(view.orbitX - (e.clientY - lastY) * 0.15, -18, 18);
+    }
+    lastX = e.clientX; lastY = e.clientY;
+    applyView();
+  });
+  const end = e => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchDist = 0;
+    if (!pointers.size) stage.classList.remove('is-dragging');
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('wheel', e => {
+    if (reducedMotion) return;
+    e.preventDefault();
+    view.zoom = clamp(view.zoom - Math.sign(e.deltaY) * 0.08, 0.65, 1.6);
+    applyView();
+  }, { passive: false });
+})();
+/* WASD / arrow-key station movement when the stage is focused. */
+$('stackStage').addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  const actions = {
+    a: () => selectSlide(selected - 1),
+    arrowleft: () => selectSlide(selected - 1),
+    d: () => selectSlide(selected + 1),
+    arrowright: () => selectSlide(selected + 1),
+    w: () => { view.zoom = clamp(view.zoom + 0.1, 0.65, 1.6); applyView(); },
+    arrowup: () => { view.zoom = clamp(view.zoom + 0.1, 0.65, 1.6); applyView(); },
+    s: () => { view.zoom = clamp(view.zoom - 0.1, 0.65, 1.6); applyView(); },
+    arrowdown: () => { view.zoom = clamp(view.zoom - 0.1, 0.65, 1.6); applyView(); },
+    q: () => { view.orbitY = clamp(view.orbitY - 6, -38, 38); applyView(); },
+    e: () => { view.orbitY = clamp(view.orbitY + 6, -38, 38); applyView(); },
+    r: resetView
+  };
+  if (actions[k]) { e.preventDefault(); actions[k](); }
+});
+applyView();
 
 function saveDeck(){
   try {
@@ -159,6 +293,7 @@ function renderDeck(){
       el.addEventListener('input', () => {
         slides[i][key] = el.textContent; saveDeck();
         if (stackMinis[i]) stackMinis[i][key === 'title' ? 'h3' : 'body'].textContent = el.textContent;
+        if (i === selected) updateWalkthroughPanel();
       });
       el.addEventListener('blur', () => { if (i === selected) applySelection(); });
       card.appendChild(el);
@@ -174,15 +309,15 @@ function renderDeck(){
     notes.setAttribute('aria-multiline', 'true');
     notes.setAttribute('aria-label', 'Slide ' + s.n + ' speaker notes, editable');
     notes.dataset.i = i; notes.dataset.k = 'notes';
-    notes.addEventListener('input', () => { slides[i].notes = notes.textContent; saveDeck(); });
+    notes.addEventListener('input', () => { slides[i].notes = notes.textContent; saveDeck(); if (i === selected) updateWalkthroughPanel(); });
     details.append(summary, notes);
     card.appendChild(details);
     const preview = document.createElement('button');
     preview.type = 'button';
     preview.className = 'preview-btn';
     preview.setAttribute('aria-pressed', 'false');
-    preview.setAttribute('aria-label', 'Lift slide ' + s.n + ' to the front of the stack preview');
-    preview.textContent = 'Preview slide ' + s.n;
+    preview.setAttribute('aria-label', 'Go to slide ' + s.n + ' station in the 3D walkthrough');
+    preview.textContent = 'Visit station ' + s.n;
     preview.addEventListener('click', () => selectSlide(i));
     card.appendChild(preview);
     previewBtns.push(preview);

@@ -159,6 +159,36 @@ footer a{color:var(--text);display:inline-flex;align-items:center;min-height:48p
 }
 .preview-btn{margin-top:12px;width:100%;background:var(--surface);color:var(--text);border:2px solid var(--border-strong)}
 .preview-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+
+/* 3D walkthrough exploration: orbit/zoom around slide stations.
+   The accessible grid below remains the source of truth. */
+.walk-progress{display:flex;align-items:center;gap:14px;margin:0 0 14px;min-width:0}
+#walkProgressText{font-weight:800;white-space:nowrap}
+#walkProgress{flex:1 1 auto;height:12px;border:1px solid var(--border-strong);border-radius:999px;overflow:hidden;background:var(--surface-raised);min-width:0}
+#walkProgressBar{display:block;height:100%;width:0;background:var(--accent);transition:width .45s ease}
+.walk-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:16px;align-items:stretch;min-width:0}
+.walk-layout>*{min-width:0}
+.stack-stage{cursor:grab;touch-action:none}
+.stack-stage:active{cursor:grabbing}
+.stack-stage:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.stack-fan{transform:rotateX(var(--orbit-x,0deg)) rotateY(var(--orbit-y,0deg)) scale(var(--zoom,1));transition:transform .35s ease}
+.stack-stage.is-dragging .stack-fan{transition:none}
+.hotspot-panel{border:1px solid var(--border);border-radius:20px;padding:18px;background:var(--surface-raised);color:var(--text);display:flex;flex-direction:column;gap:8px;min-width:0}
+.hotspot-panel .eyebrow{margin:0;color:var(--text-muted);font-size:.78rem}
+.hotspot-panel h3{margin:0;font-size:1.35rem;line-height:1.2;overflow-wrap:anywhere}
+.hotspot-panel p{margin:0;overflow-wrap:anywhere}
+#hotspotNotes{color:var(--text-muted)}
+.hotspot-panel button{margin-top:auto;width:100%}
+.stack-controls>button{flex:1 1 150px}
+#walkTour[aria-pressed="true"]{background:var(--accent);color:var(--accent-text)}
+.stack-stage.flat-stack{cursor:default}
+.stack-stage.flat-stack .stack-fan{transform:none;transition:none}
+@media(max-width:820px){.walk-layout{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){
+  .stack-fan{transform:none !important;transition:none}
+  #walkProgressBar{transition:none}
+  .stack-stage{cursor:default}
+}
 @media print{
   :root,:root[data-theme="dark"]{color-scheme:light;--bg:#ffffff;--surface:#ffffff;--text:#2b1608;--text-muted:#6b3a1f;--border:#fed7aa;--slide-bg:#fff7ed;--slide-text:#431407;--slide-muted:#5b2c14}
   body{background:#ffffff;color:#2b1608}
@@ -202,17 +232,34 @@ footer a{color:var(--text);display:inline-flex;align-items:center;min-height:48p
   </section>
   <section class="card stack-card" aria-labelledby="stackHeading">
     <div class="stack-head">
-      <h2 id="stackHeading">Deck preview</h2>
-      <p id="stackStatus" role="status" aria-live="polite">Your slides, fanned as a stack.</p>
+      <h2 id="stackHeading">3D walkthrough</h2>
+      <p id="stackStatus" role="status" aria-live="polite">Your slides as stations you can walk through.</p>
     </div>
-    <p class="stack-hint">Select a slide in the deck below, or use these buttons, to lift it to the front of the stack. Every slide stays fully readable and editable in the grid.</p>
-    <div id="stackStage" class="stack-stage" aria-hidden="true">
-      <div id="stackFan" class="stack-fan"></div>
+    <p class="stack-hint">Drag to orbit, scroll or pinch to zoom. With the stage focused, A and D or the arrow keys move between slide stations, W and S zoom, Q and E orbit, and R resets the view. Every slide stays fully readable and editable in the grid below.</p>
+    <div class="walk-progress">
+      <span id="walkProgressText">Station 1 of 6</span>
+      <div id="walkProgress" role="progressbar" aria-label="Walkthrough progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1"><span id="walkProgressBar"></span></div>
     </div>
-    <noscript><p>The stack preview needs JavaScript. Your deck below works as the full, accessible list of slides.</p></noscript>
+    <div class="walk-layout">
+      <div id="stackStage" class="stack-stage" tabindex="0" role="group" aria-label="3D slide walkthrough stage. Drag to orbit, scroll to zoom, A and D move between stations, W and S zoom, Q and E orbit, R resets.">
+        <div id="stackFan" class="stack-fan" aria-hidden="true"></div>
+      </div>
+      <aside class="hotspot-panel" aria-labelledby="hotspotTitle">
+        <p class="eyebrow">Hotspot</p>
+        <h3 id="hotspotTitle">Slide station</h3>
+        <p id="hotspotBody"></p>
+        <p id="hotspotNotes"></p>
+        <button id="hotspotOpen" type="button" class="secondary">Edit this slide in the grid</button>
+      </aside>
+    </div>
+    <noscript><p>The 3D walkthrough needs JavaScript. Your deck below works as the full, accessible list of slides.</p></noscript>
     <div class="stack-controls">
-      <button id="stackPrev" type="button" class="secondary">Previous slide</button>
-      <button id="stackNext" type="button" class="secondary">Next slide</button>
+      <button id="stackPrev" type="button" class="secondary">Previous station</button>
+      <button id="stackNext" type="button" class="secondary">Next station</button>
+      <button id="walkTour" type="button" class="secondary" aria-pressed="false">Start guided tour</button>
+      <button id="walkZoomOut" type="button" class="secondary">Zoom out</button>
+      <button id="walkZoomIn" type="button" class="secondary">Zoom in</button>
+      <button id="walkReset" type="button" class="secondary">Reset view</button>
     </div>
   </section>
   <section aria-labelledby="deckHeading">

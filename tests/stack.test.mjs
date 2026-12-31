@@ -6,7 +6,8 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 
 test('3D stack: decorative stage, accessible grid remains source of truth', () => {
-  assert.match(html, /id="stackStage" class="stack-stage" aria-hidden="true"/);
+  assert.match(html, /id="stackStage" class="stack-stage" tabindex="0" role="group"/);
+  assert.match(html, /id="stackFan" class="stack-fan" aria-hidden="true"/);
   assert.match(html, /id="stackStatus" role="status" aria-live="polite"/);
   assert.match(html, /id="stackPrev"/);
   assert.match(html, /id="stackNext"/);
