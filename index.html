@@ -1,22 +1,283 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SlideForge Studio</title><meta name="description" content="Turn a topic into an editable presentation outline, speaker notes and exportable deck in seconds."><style>:root{--bg:#fff7ed;--card:#fff;--ink:#2b1608;--line:#fed7aa;--input:#fffaf5;--accent:#ea580c;--hero:linear-gradient(135deg,#7c2d12,#ea580c,#f59e0b)}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}header{display:flex;justify-content:space-between;gap:20px;padding:34px clamp(18px,5vw,64px);background:var(--hero);color:white}h1{font-size:clamp(2.2rem,6vw,4.8rem);line-height:.95;margin:.1em 0}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-weight:800}main{padding:24px clamp(18px,5vw,64px);display:grid;gap:20px}.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 18px 50px #0002}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}label{display:grid;gap:6px;font-weight:700}input,select,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--ink)}button{border:0;border-radius:999px;padding:12px 18px;background:var(--accent);color:white;font-weight:800;cursor:pointer}button.secondary{background:var(--ink)}.profile{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:14px clamp(18px,5vw,64px);background:var(--card);border-bottom:1px solid var(--line)}.profile label{min-width:220px}footer{padding:24px;text-align:center}footer a{color:inherit}.dark{--bg:#0d1020;--card:#171b31;--ink:#f5f3ff;--line:#39406b;--input:#10142a}@media(max-width:640px){header{flex-direction:column}button{width:100%}.profile button{width:auto}}.slide{min-height:190px;background:linear-gradient(145deg,#fff7ed,#ffedd5);color:#431407}.dark .slide{background:linear-gradient(145deg,#431407,#7c2d12);color:#fff7ed}.slide h3{font-size:1.7rem}
-/* release fixes 2026-12-30: no stretched pills, visible controls, initial states */
-header{align-items:flex-start}
-#theme{align-self:flex-start;flex:0 0 auto;height:44px;min-height:44px;padding:0 20px;line-height:1}
-button{align-self:start;justify-self:start;min-height:44px;height:auto;line-height:1.2}
-.grid>button{width:auto}
-input,select,textarea{min-height:44px}
-input[type=color]{height:48px;min-height:48px;padding:4px;cursor:pointer}
-input[type=range]{min-height:32px;padding:0;accent-color:var(--accent)}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SlideForge Studio</title>
+<meta name="description" content="Turn a topic into an editable presentation outline, speaker notes and exportable deck in seconds.">
+<link rel="icon" href="data:,">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#7c2d12">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1020">
+<script>
+/* Pre-paint theme: stored choice wins, else OS preference. Runs before first paint, so no flash. */
+(function(){try{var t=localStorage.getItem('theme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();
+</script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fff7ed; --surface:#ffffff; --surface-raised:#fffaf5;
+  --text:#2b1608; --text-muted:#6b3a1f;
+  --border:#fed7aa; --border-strong:#9a3412;
+  --accent:#c2410c; --accent-text:#ffffff;
+  --secondary-bg:#2b1608; --secondary-text:#ffffff;
+  --focus:#9a3412;
+  --hero:linear-gradient(135deg,#7c2d12,#9a3412,#c2410c); --hero-text:#ffffff;
+  --slide-bg:linear-gradient(145deg,#fff7ed,#ffedd5); --slide-text:#431407; --slide-muted:#5b2c14;
+  /* legacy aliases */
+  --card:var(--surface); --ink:var(--text); --line:var(--border); --input:var(--surface-raised);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0d1020; --surface:#171b31; --surface-raised:#10142a;
+  --text:#f5f3ff; --text-muted:#c7c2e8;
+  --border:#39406b; --border-strong:#8b93c9;
+  --accent:#c2410c; --accent-text:#ffffff;
+  --secondary-bg:#f5f3ff; --secondary-text:#171b31;
+  --focus:#fbbf24;
+  --hero:linear-gradient(135deg,#431407,#7c2d12,#9a3412); --hero-text:#ffffff;
+  --slide-bg:linear-gradient(145deg,#431407,#7c2d12); --slide-text:#fff7ed; --slide-muted:#fed7aa;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-wrap:anywhere}
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--surface);color:var(--text);padding:12px 18px;z-index:10;border-radius:0 0 12px 0;font-weight:800}
+.skip-link:focus-visible{left:0}
+header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding:34px clamp(18px,5vw,64px);background:var(--hero);color:var(--hero-text)}
+h1{font-size:clamp(2.2rem,6vw,4.8rem);line-height:.95;margin:.1em 0}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-weight:800}
+main{padding:24px clamp(18px,5vw,64px);display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:22px;box-shadow:0 18px 50px #0002}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+label{display:grid;gap:6px;font-weight:700}
 label>span{font-weight:800}
-.empty-state{border:2px dashed var(--line);border-radius:24px;padding:28px;text-align:center;background:var(--card)}
+input,select,textarea{width:100%;min-height:44px;padding:12px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface-raised);color:var(--text);font-size:16px}
+::placeholder{color:var(--text-muted);opacity:1}
+input[type=color]{height:48px;min-height:48px;padding:4px;cursor:pointer}
+input[type=range]{min-height:44px;padding:0;accent-color:var(--accent)}
+button{border:0;border-radius:999px;padding:12px 18px;background:var(--accent);color:var(--accent-text);font-weight:800;cursor:pointer;align-self:start;justify-self:start;min-height:44px;height:auto;line-height:1.2;font-size:1rem}
+button.secondary{background:var(--secondary-bg);color:var(--secondary-text)}
+#theme{align-self:flex-start;flex:0 0 auto;height:44px;min-height:44px;padding:0 20px;line-height:1}
+.grid>button{width:auto}
+.profile{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:14px clamp(18px,5vw,64px);background:var(--surface);border-bottom:1px solid var(--border)}
+.profile label{min-width:min(220px,100%)}
+#profileState{color:var(--text-muted);align-self:center}
+output{font-weight:800}
+footer{padding:24px;text-align:center;color:var(--text-muted)}
+footer a{color:var(--text);display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+.slide{min-height:190px;background:var(--slide-bg);color:var(--slide-text)}
+.slide small{color:var(--slide-muted);font-weight:700}
+.slide h3{font-size:1.7rem;overflow-wrap:anywhere}
+.slide p{overflow-wrap:anywhere}
+.slide summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.empty-state{border:2px dashed var(--border-strong);border-radius:24px;padding:28px;text-align:center;background:var(--surface);color:var(--text)}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-@media(max-width:640px){.grid>button{width:100%}#theme{width:auto}}
-</style></head><body><header><div><p class="eyebrow">Free forever · No paywall · Local-first</p><h1>SlideForge Studio</h1><p>Turn a topic into an editable presentation outline, speaker notes and exportable deck in seconds.</p></div><button id="theme" aria-label="Toggle theme">Theme</button></header><div class="profile"><label>Free local profile <input id="profileName" placeholder="Your name"></label><button id="saveProfile">Save locally</button><span id="profileState">Free access, no account needed. Profile stays in this browser.</span></div><main><section class="card grid"><label>Topic<input id="topic" value="AI agents for small businesses"></label><label>Audience<select id="audience"><option>Founders</option><option>Students</option><option>Executives</option><option>Customers</option></select></label><label>Tone<select id="tone"><option>Practical</option><option>Bold</option><option>Warm</option><option>Technical</option></select></label><label>Slides<input id="count" type="range" min="4" max="10" value="6"><span id="countOut">6 slides</span></label><button id="generate">Generate deck</button><button id="exportMd" class="secondary">Download Markdown</button><button id="printDeck" class="secondary">Print / PDF</button></section><section><h2>Your deck</h2><div id="deck" class="grid"><article class="card slide"><small>Slide 1</small><h3>AI agents for small businesses</h3><p>Why AI agents for small businesses matters now for founders.</p><details><summary>Speaker notes</summary><p>Say this in 30 seconds, then pause for reaction.</p></details></article><article class="card slide"><small>Slide 2</small><h3>The problem</h3><p>The costly friction people feel today, in plain language.</p></article><div class="empty-state"><h3>Your starter deck is ready</h3><p>Edit any slide, change the topic or tone, then choose Generate deck to rebuild it.</p></div></div></section></main><footer>© Ronee Medhi · <a href="https://productbyronee.me">productbyronee.me</a> · <a href="https://www.linkedin.com/in/roneemedhi">LinkedIn</a></footer><script type="module">const pn=document.querySelector('#profileName'),ps=document.querySelector('#profileState');pn.value=localStorage.getItem('profileName')||'';if(pn.value)ps.textContent='Welcome back, '+pn.value+'. Free local profile active.';document.querySelector('#saveProfile').onclick=()=>{localStorage.setItem('profileName',pn.value.trim());ps.textContent=pn.value.trim()?'Welcome, '+pn.value.trim()+'. Saved only in this browser.':'Free access, no account needed.'};const themeBtn=document.querySelector('#theme');themeBtn.onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('theme',document.body.classList.contains('dark')?'dark':'light')};if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark');
-function makeSlides(topic,audience,tone,count){const t=topic.trim()||'Your idea';const frames=[['The opportunity',`Why ${t} matters now for ${audience.toLowerCase()}.`],['The problem','The costly friction people feel today, in plain language.'],['The idea',`A ${tone.toLowerCase()} approach to ${t}, shown in one memorable example.`],['How it works','Three steps, one owner and one measurable outcome.'],['Proof plan','Pilot, baseline, success metric and decision date.'],['Risks and guardrails','Privacy, cost, quality checks and human approval.'],['Roadmap','Week 1, week 2 and the first public milestone.'],['The ask','One clear next step for the room.'],['Questions','Invite the sharpest objection and answer it directly.'],['Appendix','Sources, assumptions and backup detail.']];return frames.slice(0,count).map(([title,body],i)=>({n:i+1,title:i===0?t:title,body,notes:`Say this in 30 seconds, then pause for reaction.`}))}function toMarkdown(slides){return slides.map(s=>`## ${s.n}. ${s.title}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[contenteditable]{border-radius:8px}
+[contenteditable]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media(max-width:640px){header{flex-direction:column}button{width:100%}.profile button{width:auto}.grid>button{width:100%}#theme{width:auto}}
+@media print{
+  :root,:root[data-theme="dark"]{color-scheme:light;--bg:#ffffff;--surface:#ffffff;--text:#2b1608;--text-muted:#6b3a1f;--border:#fed7aa;--slide-bg:#fff7ed;--slide-text:#431407;--slide-muted:#5b2c14}
+  body{background:#ffffff;color:#2b1608}
+  header,.profile,.controls,footer,.skip-link{display:none !important}
+  main{padding:0}
+  #deck{grid-template-columns:1fr}
+  .slide{break-inside:avoid;box-shadow:none;border:1px solid #fed7aa;background:#fff7ed;color:#431407;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide details>summary{list-style:none}
+  .slide details:not([open])>*:not(summary){display:block !important}
+  .slide details::details-content{content-visibility:visible}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#deckHeading">Skip to your deck</a>
+<header>
+  <div>
+    <p class="eyebrow">Free forever · No paywall · Local-first</p>
+    <h1>SlideForge Studio</h1>
+    <p>Turn a topic into an editable presentation outline, speaker notes and exportable deck in seconds.</p>
+  </div>
+  <button id="theme" type="button" aria-pressed="false" aria-label="Dark theme">Theme: Light</button>
+</header>
+<div class="profile">
+  <label>Free local profile <input id="profileName" placeholder="Your name" autocomplete="name"></label>
+  <button id="saveProfile" type="button">Save locally</button>
+  <span id="profileState" role="status" aria-live="polite">Free access, no account needed. Profile stays in this browser.</span>
+</div>
+<main>
+  <section class="card grid controls" aria-labelledby="controlsHeading">
+    <h2 id="controlsHeading" hidden>Deck controls</h2>
+    <label>Topic<input id="topic" value="AI agents for small businesses"></label>
+    <label>Audience<select id="audience"><option>Founders</option><option>Students</option><option>Executives</option><option>Customers</option></select></label>
+    <label>Tone<select id="tone"><option>Practical</option><option>Bold</option><option>Warm</option><option>Technical</option></select></label>
+    <label>Slides<input id="count" type="range" min="4" max="10" value="6" aria-describedby="countOut"><output id="countOut" for="count">6 slides</output></label>
+    <button id="generate" type="button">Generate deck</button>
+    <button id="exportMd" type="button" class="secondary">Download Markdown</button>
+    <button id="printDeck" type="button" class="secondary">Print / PDF</button>
+  </section>
+  <section aria-labelledby="deckHeading">
+    <h2 id="deckHeading" tabindex="-1">Your deck</h2>
+    <div id="deck" class="grid">
+      <article class="card slide"><small>Slide 1</small><h3>AI agents for small businesses</h3><p>Why AI agents for small businesses matters now for founders.</p><details><summary>Speaker notes</summary><p>Say this in 30 seconds, then pause for reaction.</p></details></article>
+      <div class="empty-state"><h3>Your starter deck is ready</h3><p>Edit any slide, change the topic or tone, then choose Generate deck to rebuild it.</p></div>
+    </div>
+  </section>
+</main>
+<footer>© Ronee Medhi · <a href="https://productbyronee.me">productbyronee.me</a> · <a href="https://www.linkedin.com/in/roneemedhi">LinkedIn</a></footer>
+<script type="module">
+const $ = id => document.querySelector('#' + id);
 
-${s.body}
+/* Theme: pre-paint script in <head> already set data-theme; keep toggle state in sync. */
+const themeBtn = $('theme');
+function syncThemeBtn(){
+  const dark = document.documentElement.dataset.theme === 'dark';
+  themeBtn.setAttribute('aria-pressed', String(dark));
+  themeBtn.setAttribute('aria-label', dark ? 'Dark theme on, switch to light theme' : 'Dark theme off, switch to dark theme');
+  themeBtn.textContent = dark ? 'Theme: Dark' : 'Theme: Light';
+}
+themeBtn.onclick = () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  syncThemeBtn();
+};
+syncThemeBtn();
 
-> Speaker notes: ${s.notes}`).join('
+/* Profile */
+const pn = $('profileName'), ps = $('profileState');
+try { pn.value = localStorage.getItem('profileName') || ''; } catch (e) {}
+if (pn.value) ps.textContent = 'Welcome back, ' + pn.value + '. Free local profile active.';
+$('saveProfile').onclick = () => {
+  try { localStorage.setItem('profileName', pn.value.trim()); } catch (e) {}
+  ps.textContent = pn.value.trim() ? 'Welcome, ' + pn.value.trim() + '. Saved only in this browser.' : 'Free access, no account needed.';
+};
 
-')}
-let slides=[];const $=id=>document.querySelector('#'+id);function render(){slides=makeSlides($('topic').value,$('audience').value,$('tone').value,+$('count').value);$('countOut').textContent=$('count').value+' slides';$('deck').innerHTML=slides.map((s,i)=>`<article class="card slide"><small>Slide ${s.n}</small><h3 contenteditable data-i="${i}" data-k="title">${s.title}</h3><p contenteditable data-i="${i}" data-k="body">${s.body}</p><details><summary>Speaker notes</summary><p>${s.notes}</p></details></article>`).join('');document.querySelectorAll('[contenteditable]').forEach(e=>e.oninput=()=>slides[e.dataset.i][e.dataset.k]=e.textContent);localStorage.setItem('slideforge',JSON.stringify(slides))}$('generate').onclick=render;$('count').oninput=render;$('exportMd').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([toMarkdown(slides)],{type:'text/markdown'}));a.download='slideforge.md';a.click()};$('printDeck').onclick=()=>print();render();</script></body></html>
+/* Deck logic (mirrors logic.js, which is covered by tests) */
+function makeSlides(topic, audience, tone, count){
+  const t = topic.trim() || 'Your idea';
+  const frames = [
+    ['The opportunity', 'Why ' + t + ' matters now for ' + audience.toLowerCase() + '.'],
+    ['The problem', 'The costly friction people feel today, in plain language.'],
+    ['The idea', 'A ' + tone.toLowerCase() + ' approach to ' + t + ', shown in one memorable example.'],
+    ['How it works', 'Three steps, one owner and one measurable outcome.'],
+    ['Proof plan', 'Pilot, baseline, success metric and decision date.'],
+    ['Risks and guardrails', 'Privacy, cost, quality checks and human approval.'],
+    ['Roadmap', 'Week 1, week 2 and the first public milestone.'],
+    ['The ask', 'One clear next step for the room.'],
+    ['Questions', 'Invite the sharpest objection and answer it directly.'],
+    ['Appendix', 'Sources, assumptions and backup detail.']
+  ];
+  return frames.slice(0, count).map(([title, body], i) => ({
+    n: i + 1, title: i === 0 ? t : title, body,
+    notes: 'Say this in 30 seconds, then pause for reaction.'
+  }));
+}
+function toMarkdown(slides){
+  return slides.map(s => '## ' + s.n + '. ' + s.title + '\n\n' + s.body + '\n\n> Speaker notes: ' + s.notes).join('\n\n');
+}
+
+let slides = [];
+
+function saveDeck(){
+  try {
+    localStorage.setItem('slideforge', JSON.stringify({
+      slides,
+      topic: $('topic').value, audience: $('audience').value, tone: $('tone').value
+    }));
+  } catch (e) {}
+}
+
+/* Build slides with DOM nodes and textContent only, so typed markup is shown as text, never parsed. */
+function renderDeck(){
+  const deck = $('deck');
+  deck.replaceChildren();
+  slides.forEach((s, i) => {
+    const card = document.createElement('article');
+    card.className = 'card slide';
+    const small = document.createElement('small');
+    small.textContent = 'Slide ' + s.n;
+    card.appendChild(small);
+    const fields = [
+      ['h3', 'title', 'Slide ' + s.n + ' title, editable'],
+      ['p', 'body', 'Slide ' + s.n + ' body, editable']
+    ];
+    for (const [tag, key, label] of fields) {
+      const el = document.createElement(tag);
+      el.textContent = s[key];
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('role', 'textbox');
+      el.setAttribute('aria-multiline', 'true');
+      el.setAttribute('aria-label', label);
+      el.dataset.i = i; el.dataset.k = key;
+      el.addEventListener('input', () => { slides[i][key] = el.textContent; saveDeck(); });
+      card.appendChild(el);
+    }
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Speaker notes';
+    summary.setAttribute('aria-label', 'Slide ' + s.n + ' speaker notes');
+    const notes = document.createElement('p');
+    notes.textContent = s.notes;
+    notes.setAttribute('contenteditable', 'true');
+    notes.setAttribute('role', 'textbox');
+    notes.setAttribute('aria-multiline', 'true');
+    notes.setAttribute('aria-label', 'Slide ' + s.n + ' speaker notes, editable');
+    notes.dataset.i = i; notes.dataset.k = 'notes';
+    notes.addEventListener('input', () => { slides[i].notes = notes.textContent; saveDeck(); });
+    details.append(summary, notes);
+    card.appendChild(details);
+    deck.appendChild(card);
+  });
+  $('countOut').textContent = slides.length + ' slides';
+}
+
+function generate(preserveEdits){
+  const fresh = makeSlides($('topic').value, $('audience').value, $('tone').value, +$('count').value);
+  if (preserveEdits) {
+    /* Slider resize keeps the user's edits for slides that still exist. */
+    fresh.forEach((s, i) => {
+      if (slides[i]) { s.title = slides[i].title; s.body = slides[i].body; s.notes = slides[i].notes; }
+    });
+  }
+  slides = fresh;
+  renderDeck();
+  saveDeck();
+}
+
+function restoreDeck(){
+  try {
+    const raw = localStorage.getItem('slideforge');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    const saved = Array.isArray(data) ? data : data.slides;
+    if (!Array.isArray(saved) || !saved.length) return false;
+    const clean = saved
+      .filter(s => s && typeof s.title === 'string' && typeof s.body === 'string')
+      .slice(0, 10)
+      .map((s, i) => ({ n: i + 1, title: s.title, body: s.body, notes: typeof s.notes === 'string' ? s.notes : '' }));
+    if (!clean.length) return false;
+    slides = clean;
+    if (!Array.isArray(data)) {
+      if (typeof data.topic === 'string') $('topic').value = data.topic;
+      if (typeof data.audience === 'string') $('audience').value = data.audience;
+      if (typeof data.tone === 'string') $('tone').value = data.tone;
+    }
+    $('count').value = String(Math.min(10, Math.max(4, clean.length)));
+    renderDeck();
+    return true;
+  } catch (e) { return false; }
+}
+
+$('generate').onclick = () => generate(false);
+$('count').addEventListener('input', () => generate(true));
+$('exportMd').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([toMarkdown(slides)], { type: 'text/markdown' }));
+  a.download = 'slideforge.md';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('printDeck').onclick = () => window.print();
+
+if (!restoreDeck()) generate(false);
+</script>
+</body>
+</html>

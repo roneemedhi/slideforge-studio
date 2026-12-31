@@ -6,3 +6,19 @@ test('release fixes: inline logic, initial state, no stretched theme pill',()=>{
  assert.doesNotMatch(html,/from'\.\/logic\.js'/);
  assert.match(html,/© Ronee Medhi/);
 });
+
+test('batch1 audit: inline script parses, safe render, theme, print, labels',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const scripts=[...html.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+ assert.equal(scripts.length,2);
+ for(const s of scripts) new Function(s); // syntax check: regression for literal-newline join() SyntaxError that killed all app JS
+ assert.doesNotMatch(html,/\.innerHTML\s*=/);
+ assert.match(html,/prefers-color-scheme: dark/);
+ assert.match(html,/data-theme="dark"/);
+ assert.match(html,/aria-pressed/);
+ assert.match(html,/@media print/);
+ assert.match(html,/speaker notes, editable/);
+ assert.match(html,/restoreDeck/);
+ assert.match(html,/generate\(true\)/);
+ assert.match(html,/:focus-visible/);
+});
