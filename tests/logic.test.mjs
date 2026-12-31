@@ -7,9 +7,9 @@ test('release fixes: inline logic, initial state, no stretched theme pill',()=>{
  assert.match(html,/© Ronee Medhi/);
 });
 
-test('batch1 audit: inline script parses, safe render, theme, print, labels',()=>{
- const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const scripts=[...html.matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+test('batch1 audit: external scripts parse, safe render, theme, print, labels',()=>{
+ const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8')+fs.readFileSync(new URL('../app.js',import.meta.url),'utf8')+fs.readFileSync(new URL('../theme.js',import.meta.url),'utf8');
+ const scripts=[fs.readFileSync(new URL('../app.js',import.meta.url),'utf8'),fs.readFileSync(new URL('../theme.js',import.meta.url),'utf8')];
  assert.equal(scripts.length,2);
  for(const s of scripts) new Function(s); // syntax check: regression for literal-newline join() SyntaxError that killed all app JS
  assert.doesNotMatch(html,/\.innerHTML\s*=/);
