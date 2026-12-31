@@ -204,6 +204,7 @@ $('hotspotOpen').onclick = () => {
   const pointers = new Map();
   let lastX = 0, lastY = 0, pinchDist = 0;
   stage.addEventListener('pointerdown', e => {
+    e.preventDefault();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     lastX = e.clientX; lastY = e.clientY;
     stage.classList.add('is-dragging');

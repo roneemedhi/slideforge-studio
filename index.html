@@ -168,7 +168,7 @@ footer a{color:var(--text);display:inline-flex;align-items:center;min-height:48p
 #walkProgressBar{display:block;height:100%;width:0;background:var(--accent);transition:width .45s ease}
 .walk-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:16px;align-items:stretch;min-width:0}
 .walk-layout>*{min-width:0}
-.stack-stage{cursor:grab;touch-action:none}
+.stack-stage{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .stack-stage:active{cursor:grabbing}
 .stack-stage:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .stack-fan{transform:rotateX(var(--orbit-x,0deg)) rotateY(var(--orbit-y,0deg)) scale(var(--zoom,1));transition:transform .35s ease}
